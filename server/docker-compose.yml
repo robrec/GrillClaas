@@ -1,0 +1,15 @@
+services:
+  grillclaas:
+    build: .
+    image: grillclaas:latest
+    container_name: grillclaas
+    user: "${UID:-1000}:${GID:-1000}"
+    restart: unless-stopped
+    ports:
+      - "443:443"     # GrillEye -> api.grilleye.com (per Omada-DNS auf diesen Rechner)
+      - "8088:8088"   # Weboberfläche
+    volumes:
+      - ./data:/data
+    environment:
+      TZ: Europe/Berlin
+      # GRILLCLAAS_PASSWORD: "geheim"   # optional: Basic-Auth für die Weboberfläche (Benutzer egal)

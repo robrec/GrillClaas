@@ -1,0 +1,17 @@
+# Firmware-Build
+firmware/build/
+firmware/managed_components/
+firmware/dependencies.lock
+firmware/sdkconfig
+firmware/sdkconfig.old
+firmware/main/certs/
+firmware/main/web/index.html.gz
+
+# Server-Daten (Konfiguration, Verlauf, Zertifikat)
+server/data/
+
+# Mitschnitte und sonstiges Lokales
+*.pcapng
+*.log
+__pycache__/
+.venv/

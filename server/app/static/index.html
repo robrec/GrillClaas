@@ -1,0 +1,582 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GrillClaas</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🔥</text></svg>">
+<style>
+.viz-root {
+  color-scheme: light;
+  --surface-0: #f6f6f4; --surface-1: #ffffff; --surface-2: #efefef; --border: #e1e1de;
+  --text-primary: #191919; --text-secondary: #666666; --grid: #ececec; --axis: #c9c9c9;
+  --accent: #257de0;
+  --series-1: #257de0; --series-2: #f47230; --series-3: #00b894; --series-4: #f2a600;
+  --series-5: #ee7fac; --series-6: #008a17; --series-7: #6a4ce2; --series-8: #ec4647;
+  --good: #0aac23; --warning: #fbb315; --serious: #f18a59; --critical: #dc3c3d;
+  --good-text: #006c10; --critical-text: #b42324;
+}
+@media (prefers-color-scheme: dark) {
+  :root:where(:not([data-theme="light"])) .viz-root {
+    color-scheme: dark;
+    --surface-0: #111111; --surface-1: #191919; --surface-2: #232323; --border: #2e2e2e;
+    --text-primary: #efefef; --text-secondary: #9c9c9c; --grid: #262626; --axis: #3d3d3d;
+    --accent: #338ced;
+    --series-1: #338ced; --series-2: #e76624; --series-3: #00a888; --series-4: #d28e05;
+    --series-5: #e24d8b; --series-6: #0aac23; --series-7: #9887ef; --series-8: #eb6263;
+    --good-text: #4cd364; --critical-text: #f07575;
+  }
+}
+:root[data-theme="dark"] .viz-root {
+  color-scheme: dark;
+  --surface-0: #111111; --surface-1: #191919; --surface-2: #232323; --border: #2e2e2e;
+  --text-primary: #efefef; --text-secondary: #9c9c9c; --grid: #262626; --axis: #3d3d3d;
+  --accent: #338ced;
+  --series-1: #338ced; --series-2: #e76624; --series-3: #00a888; --series-4: #d28e05;
+  --series-5: #e24d8b; --series-6: #0aac23; --series-7: #9887ef; --series-8: #eb6263;
+  --good-text: #4cd364; --critical-text: #f07575;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body.viz-root {
+  background: var(--surface-0); color: var(--text-primary);
+  font: 15px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+header {
+  display: flex; align-items: center; gap: 16px; flex-wrap: wrap;
+  padding: 14px 20px; background: var(--surface-1); border-bottom: 1px solid var(--border);
+  position: sticky; top: 0; z-index: 5;
+}
+header h1 { font-size: 20px; margin: 0; letter-spacing: -0.01em; }
+header h1 span { color: var(--text-secondary); font-weight: 400; font-size: 14px; margin-left: 6px; }
+.status { display: flex; gap: 14px; flex-wrap: wrap; align-items: center; color: var(--text-secondary); font-size: 13px; }
+.pill { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border-radius: 999px;
+  background: var(--surface-2); color: var(--text-primary); font-weight: 600; font-size: 13px; }
+.dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }
+.spacer { flex: 1; }
+button, .btn {
+  font: inherit; font-size: 14px; border: 1px solid var(--border); background: var(--surface-1);
+  color: var(--text-primary); border-radius: 8px; padding: 6px 12px; cursor: pointer;
+}
+button:hover { border-color: var(--accent); }
+button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+button.small { padding: 3px 9px; font-size: 13px; }
+button[aria-pressed="true"] { background: var(--surface-2); border-color: var(--accent); font-weight: 600; }
+main { padding: 20px; max-width: 1280px; margin: 0 auto; display: grid; gap: 20px; }
+section.card { background: var(--surface-1); border: 1px solid var(--border); border-radius: 12px; padding: 16px 18px; }
+section.card > h2 { font-size: 15px; margin: 0 0 12px; display: flex; gap: 10px; align-items: center; }
+section.card > h2 .hint { font-weight: 400; color: var(--text-secondary); font-size: 13px; }
+.tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 14px; }
+.tile { background: var(--surface-1); border: 1px solid var(--border); border-radius: 12px; padding: 14px 16px 12px;
+  display: grid; gap: 6px; position: relative; overflow: hidden; }
+.tile::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 4px; background: var(--c); }
+.tile .name { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; color: var(--text-secondary); font-size: 13px; }
+.tile .name b { color: var(--text-primary); font-size: 14px; }
+.tile .value { font-size: 40px; font-weight: 650; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; line-height: 1.1; }
+.tile .value small { font-size: 18px; font-weight: 500; color: var(--text-secondary); margin-left: 2px; }
+.tile .value.none { color: var(--text-secondary); font-size: 22px; font-weight: 500; padding: 9px 0; }
+.tile .meta { color: var(--text-secondary); font-size: 13px; min-height: 18px; }
+.bar { height: 6px; background: var(--surface-2); border-radius: 4px; overflow: hidden; }
+.bar i { display: block; height: 100%; background: var(--c); border-radius: 4px; }
+.badge { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; padding: 2px 8px; border-radius: 6px; }
+.badge.alarm { background: color-mix(in srgb, var(--critical) 16%, transparent); color: var(--critical-text); }
+.badge.ok { background: color-mix(in srgb, var(--good) 14%, transparent); color: var(--good-text); }
+.badge.warn { background: color-mix(in srgb, var(--warning) 22%, transparent); color: var(--text-primary); }
+.tile .actions { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 2px; }
+.tile.empty { opacity: .65; }
+form.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 12px 16px; align-items: end; }
+label { display: grid; gap: 4px; font-size: 13px; color: var(--text-secondary); }
+label.check { display: flex; align-items: center; gap: 8px; color: var(--text-primary); font-size: 14px; }
+input[type=text], input[type=number], input[type=url], input[type=password], select {
+  font: inherit; font-size: 14px; padding: 6px 9px; border-radius: 8px; border: 1px solid var(--border);
+  background: var(--surface-0); color: var(--text-primary); width: 100%;
+}
+input:focus, select:focus, button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+dialog { border: 1px solid var(--border); border-radius: 14px; background: var(--surface-1); color: var(--text-primary);
+  padding: 18px 20px; width: min(560px, 94vw); }
+dialog::backdrop { background: rgba(0,0,0,.45); }
+dialog h3 { margin: 0 0 12px; display: flex; align-items: center; gap: 8px; }
+dialog fieldset { border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px 12px; margin: 0 0 12px; }
+dialog legend { font-size: 13px; color: var(--text-secondary); padding: 0 4px; }
+.row { display: flex; gap: 10px; flex-wrap: wrap; align-items: end; }
+.row > label { flex: 1; min-width: 120px; }
+.lcd { font-family: ui-monospace, "SF Mono", Menlo, monospace; letter-spacing: .08em; text-transform: uppercase; }
+/* Chart */
+.chart-head { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-bottom: 8px; }
+.range { display: inline-flex; gap: 4px; }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 13px; color: var(--text-primary); }
+.legend span { display: inline-flex; align-items: center; gap: 6px; }
+.legend i { width: 14px; height: 3px; border-radius: 2px; background: var(--c); display: inline-block; }
+.chart-wrap { position: relative; }
+svg.chart { width: 100%; height: 320px; display: block; touch-action: none; }
+svg.chart text { fill: var(--text-secondary); font-size: 12px; font-variant-numeric: tabular-nums; }
+svg.chart .grid line { stroke: var(--grid); stroke-width: 1; }
+svg.chart .axis line { stroke: var(--axis); }
+svg.chart .series path { fill: none; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+svg.chart .target line { stroke-width: 1; stroke-dasharray: 4 4; opacity: .8; }
+svg.chart .end-label { font-weight: 600; fill: var(--text-primary); }
+svg.chart .crosshair { stroke: var(--axis); stroke-width: 1; }
+svg.chart .hover-dot { stroke: var(--surface-1); stroke-width: 2; }
+.tooltip { position: absolute; pointer-events: none; background: var(--surface-1); border: 1px solid var(--border);
+  border-radius: 8px; padding: 8px 10px; font-size: 13px; box-shadow: 0 4px 16px rgba(0,0,0,.15); min-width: 140px; display: none; }
+.tooltip .t { color: var(--text-secondary); margin-bottom: 4px; }
+.tooltip .r { display: flex; align-items: center; gap: 8px; justify-content: space-between; }
+.tooltip .r span { display: inline-flex; align-items: center; gap: 6px; }
+.tooltip i { width: 10px; height: 10px; border-radius: 50%; background: var(--c); display: inline-block; }
+.empty-chart { color: var(--text-secondary); padding: 40px 0; text-align: center; }
+table { border-collapse: collapse; width: 100%; font-size: 13px; font-variant-numeric: tabular-nums; }
+th, td { text-align: right; padding: 4px 8px; border-bottom: 1px solid var(--border); }
+th:first-child, td:first-child { text-align: left; }
+details summary { cursor: pointer; color: var(--text-secondary); font-size: 13px; margin-top: 10px; }
+.events { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; font-size: 13px; max-height: 260px; overflow: auto; }
+.events li { display: flex; gap: 10px; }
+.events time { color: var(--text-secondary); font-variant-numeric: tabular-nums; min-width: 64px; }
+.events .alarm { color: var(--critical-text); font-weight: 600; }
+pre.raw { font: 12px/1.5 ui-monospace, Menlo, monospace; max-height: 300px; overflow: auto; margin: 0;
+  background: var(--surface-0); border-radius: 8px; padding: 10px; color: var(--text-primary); }
+.two { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 20px; }
+.toast { position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%); background: var(--text-primary); color: var(--surface-1);
+  padding: 8px 16px; border-radius: 8px; font-size: 14px; opacity: 0; transition: opacity .2s; pointer-events: none; z-index: 20; }
+.toast.show { opacity: 1; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+@media (forced-colors: active) { .tile::before, .bar i { background: CanvasText; } }
+</style>
+</head>
+<body class="viz-root">
+<header>
+  <h1>GrillClaas <span>GrillEye Pro+ lokal</span></h1>
+  <div class="status" id="status"></div>
+  <div class="spacer"></div>
+  <button class="small" id="theme" title="Hell/Dunkel umschalten">Hell/Dunkel</button>
+</header>
+
+<main>
+  <section aria-labelledby="h-probes">
+    <div class="chart-head">
+      <h2 id="h-probes" style="font-size:15px;margin:0">Fühler</h2>
+      <div class="spacer"></div>
+      <label class="check"><input type="checkbox" id="showAll"> alle 8 zeigen</label>
+    </div>
+    <div class="tiles" id="tiles"></div>
+  </section>
+
+  <section class="card" aria-labelledby="h-chart">
+    <div class="chart-head">
+      <h2 id="h-chart" style="margin:0;font-size:15px">Verlauf</h2>
+      <div class="range" role="group" aria-label="Zeitraum" id="range">
+        <button class="small" data-m="15">15 min</button>
+        <button class="small" data-m="60">1 h</button>
+        <button class="small" data-m="180">3 h</button>
+        <button class="small" data-m="720">12 h</button>
+      </div>
+      <div class="spacer"></div>
+      <div class="legend" id="legend"></div>
+    </div>
+    <div class="chart-wrap" id="chartWrap">
+      <svg class="chart" id="chart" role="img" aria-label="Temperaturverlauf"></svg>
+      <div class="tooltip" id="tip"></div>
+    </div>
+    <details id="tableView"><summary>Als Tabelle anzeigen</summary><div id="table" style="overflow:auto;max-height:320px"></div></details>
+  </section>
+
+  <div class="two">
+    <section class="card" aria-labelledby="h-dev">
+      <h2 id="h-dev">Gerät <span class="hint">wird an die GrillEye übertragen</span></h2>
+      <form class="grid" id="devForm">
+        <label>Einheit am Display
+          <select name="fahrenheit"><option value="0">°C</option><option value="1">°F</option></select></label>
+        <label>Abkühlzeit (Wert 0–255, leer = nicht senden)
+          <input type="number" name="cooldown" min="0" max="255"></label>
+        <label class="check"><input type="checkbox" name="mute"> Summer am Gerät stumm</label>
+        <label class="check"><input type="checkbox" name="disconnect_alarm"> Alarm bei Verbindungsabbruch</label>
+        <label class="check"><input type="checkbox" name="push_on_connect"> Einstellungen beim Verbinden übertragen</label>
+        <div class="row"><button class="primary" type="submit">Speichern</button>
+          <button type="button" id="pushAll">Jetzt alles übertragen</button></div>
+      </form>
+    </section>
+
+    <section class="card" aria-labelledby="h-notify">
+      <h2 id="h-notify">Benachrichtigungen <span class="hint">ntfy</span></h2>
+      <form class="grid" id="notifyForm">
+        <label class="check"><input type="checkbox" name="enabled"> aktiv</label>
+        <label>ntfy-Adresse inkl. Thema
+          <input type="url" name="url" placeholder="http://ntfy.lan/grill"></label>
+        <label>Token (optional)
+          <input type="password" name="token" autocomplete="off" placeholder="unverändert"></label>
+        <label>Priorität
+          <select name="priority"><option>default</option><option>high</option><option>urgent</option></select></label>
+        <label>„Bald fertig“ ab … °C unter Ziel <input type="number" name="approach_c" min="0" max="50"></label>
+        <label>Offline-Alarm nach … s <input type="number" name="offline_s" min="0" max="3600"></label>
+        <label>Akku-Warnung ab … % <input type="number" name="battery_low" min="0" max="100"></label>
+        <div class="row"><button class="primary" type="submit">Speichern</button>
+          <button type="button" id="notifyTest">Test senden</button></div>
+      </form>
+    </section>
+  </div>
+
+  <div class="two">
+    <section class="card" aria-labelledby="h-ev">
+      <h2 id="h-ev">Ereignisse</h2>
+      <ul class="events" id="events"></ul>
+    </section>
+    <section class="card" aria-labelledby="h-raw">
+      <h2 id="h-raw">Protokoll <span class="hint">Rohdaten zur GrillEye</span></h2>
+      <pre class="raw" id="raw"></pre>
+    </section>
+  </div>
+</main>
+
+<dialog id="probeDlg">
+  <form method="dialog" id="probeForm">
+    <h3><span class="dot" id="dlgDot"></span><span id="dlgTitle">Fühler</span></h3>
+    <fieldset><legend>Name</legend>
+      <div class="row">
+        <label>Name in GrillClaas <input type="text" name="label" maxlength="30"></label>
+      </div>
+      <div class="row">
+        <label>Display Zeile 1 (6 Zeichen) <input type="text" class="lcd" name="line1" maxlength="6" placeholder="BEEF"></label>
+        <label>Display Zeile 2 (6 Zeichen) <input type="text" class="lcd" name="line2" maxlength="6" placeholder="M RARE"></label>
+      </div>
+    </fieldset>
+    <fieldset><legend>Alarm</legend>
+      <div class="row">
+        <label>Ziel / Höchstwert <span class="unit"></span> <input type="number" name="max" step="1"></label>
+        <label>Mindestwert <span class="unit"></span> (Bereich) <input type="number" name="min" step="1"></label>
+      </div>
+      <div class="row" style="margin-top:8px;font-size:13px;color:var(--text-secondary)">
+        Leer = aus. Nur Ziel: Alarm „fertig“. Mit Mindestwert: Alarm außerhalb des Bereichs.
+      </div>
+      <div class="row" style="margin-top:8px">
+        <span style="font-size:13px;color:var(--text-secondary)">Vorlagen:</span>
+        <button type="button" class="small" data-preset="BEEF,M RARE,,57">Rind medium rare</button>
+        <button type="button" class="small" data-preset="PORK,,,63">Schwein</button>
+        <button type="button" class="small" data-preset="CHICKN,,,74">Geflügel</button>
+        <button type="button" class="small" data-preset="SMOKE,BBQ,107,135">Garraum BBQ</button>
+      </div>
+    </fieldset>
+    <fieldset><legend>Timer</legend>
+      <div class="row">
+        <label>Minuten <input type="number" name="minutes" min="1" max="1440"></label>
+        <button type="button" data-t="start">Start</button>
+        <button type="button" data-t="stop">Pause</button>
+        <button type="button" data-t="clear">Löschen</button>
+      </div>
+    </fieldset>
+    <div class="row" style="justify-content:flex-end">
+      <button value="cancel">Schließen</button>
+      <button class="primary" id="probeSave" value="default">Speichern und senden</button>
+    </div>
+  </form>
+</dialog>
+
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+"use strict";
+const N = 8;
+const $ = (s, r = document) => r.querySelector(s);
+const css = (v) => getComputedStyle(document.body).getPropertyValue(v).trim();
+const color = (i) => `var(--series-${i + 1})`;
+let S = null;               // letzter Zustand
+let minutes = +(localStorage.getItem("gc-range") || 60);
+let hist = [];
+let editing = null;
+
+// ---------- Theme
+const savedTheme = localStorage.getItem("gc-theme");
+if (savedTheme) document.documentElement.dataset.theme = savedTheme;
+$("#theme").onclick = () => {
+  const dark = document.documentElement.dataset.theme
+    ? document.documentElement.dataset.theme === "dark"
+    : matchMedia("(prefers-color-scheme: dark)").matches;
+  document.documentElement.dataset.theme = dark ? "light" : "dark";
+  localStorage.setItem("gc-theme", document.documentElement.dataset.theme);
+  drawChart();
+};
+
+// ---------- Helpers
+const F = () => S && S.config.settings.fahrenheit;
+const unit = () => (F() ? "°F" : "°C");
+const show = (c) => (c == null ? null : F() ? Math.round(c * 9 / 5 + 32) : c);
+const toC = (v) => (v === "" || v == null ? null : F() ? Math.round((v - 32) * 5 / 9) : Math.round(+v));
+const fmtTime = (ts) => new Date(ts * 1000).toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" });
+const fmtDur = (s) => { s = Math.max(0, Math.round(s)); const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), x = s % 60;
+  return (h ? h + ":" + String(m).padStart(2, "0") : m) + ":" + String(x).padStart(2, "0"); };
+const esc = (t) => String(t ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+function toast(t) { const el = $("#toast"); el.textContent = t; el.classList.add("show"); clearTimeout(el._t); el._t = setTimeout(() => el.classList.remove("show"), 2600); }
+async function post(url, body) {
+  const r = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body || {}) });
+  if (!r.ok) { toast("Fehler: " + (await r.text())); throw new Error(r.status); }
+  const j = await r.json();
+  if (j.sent === false) toast("Gespeichert – GrillEye ist nicht verbunden");
+  return j;
+}
+const ALARM_TXT = { below: "unter Bereich", above: "über Bereich", timer: "Timer abgelaufen", ready: "fertig" };
+
+// ---------- Status-Leiste
+function renderStatus() {
+  const d = S.device, now = S.now;
+  const fresh = d.connected && d.last_seen && now - d.last_seen < 15;
+  const st = fresh ? ["var(--good)", "verbunden"] : d.connected ? ["var(--warning)", "keine Daten"] : ["var(--critical)", "nicht verbunden"];
+  const parts = [`<span class="pill"><span class="dot" style="background:${st[0]}"></span>${st[1]}</span>`];
+  if (d.peer) parts.push(`<span>${esc(d.peer)}</span>`);
+  if (S.battery != null) parts.push(`<span>Akku ${S.battery} %</span>`);
+  if (S.signal != null) parts.push(`<span>Signal ${S.signal}</span>`);
+  if (d.firmware) parts.push(`<span>Firmware ${esc(d.firmware)}</span>`);
+  if (d.last_seen) parts.push(`<span>zuletzt ${fmtTime(d.last_seen)}</span>`);
+  $("#status").innerHTML = parts.join("");
+}
+
+// ---------- Kacheln
+function renderTiles() {
+  const all = $("#showAll").checked;
+  const out = [];
+  for (let i = 0; i < N; i++) {
+    const p = S.config.probes[i], t = S.temps[i], a = S.alarms[i], tm = S.timers[i];
+    const configured = p.max_c != null || p.min_c != null;
+    if (!all && t == null && !configured && !a) continue;
+    const v = show(t);
+    let meta = [];
+    if (p.max_c != null) meta.push(`Ziel ${show(p.max_c)}${unit()}`);
+    if (p.min_c != null) meta.push(`min ${show(p.min_c)}${unit()}`);
+    if (p.line1 || p.line2) meta.push(`<span class="lcd">${esc((p.line1 + " " + p.line2).trim())}</span>`);
+    let prog = "";
+    if (p.max_c != null && t != null) {
+      const lo = p.min_c != null ? p.min_c : 0;
+      const pct = Math.max(0, Math.min(100, (t - lo) / Math.max(1, p.max_c - lo) * 100));
+      prog = `<div class="bar" aria-hidden="true"><i style="width:${pct}%"></i></div>`;
+    }
+    let badge = "";
+    if (a) badge = `<span class="badge alarm">⚠ ${ALARM_TXT[a] || a}</span>`;
+    else if (tm.state === "running") badge = `<span class="badge ok">⏱ ${fmtDur(tm.remaining)}</span>`;
+    else if (tm.state === "paused") badge = `<span class="badge warn">⏸ ${fmtDur(tm.remaining)}</span>`;
+    else if (tm.state === "done") badge = `<span class="badge alarm">⏱ Timer abgelaufen</span>`;
+    out.push(`<article class="tile ${t == null ? "empty" : ""}" style="--c:${color(i)}">
+      <div class="name"><b>${esc(p.label)}</b><span>Buchse ${i + 1}</span></div>
+      ${t == null ? `<div class="value none">kein Fühler</div>` : `<div class="value">${v}<small>${unit()}</small></div>`}
+      ${prog}
+      <div class="meta">${meta.join(" · ") || "kein Alarm eingestellt"}</div>
+      <div class="actions">${badge}<span class="spacer"></span>
+        ${a || tm.state === "done" ? `<button class="small" data-ack="${i}">Quittieren</button>` : ""}
+        <button class="small" data-edit="${i}">Einstellen</button></div>
+    </article>`);
+  }
+  $("#tiles").innerHTML = out.join("") || `<div class="tile empty"><div class="meta">Kein Fühler eingesteckt. „alle 8 zeigen“ blendet leere Buchsen ein.</div></div>`;
+}
+$("#tiles").addEventListener("click", async (e) => {
+  const b = e.target.closest("button"); if (!b) return;
+  if (b.dataset.edit != null) openProbe(+b.dataset.edit);
+  if (b.dataset.ack != null) { await post(`/api/probe/${b.dataset.ack}/ack`); toast("Alarm quittiert"); refresh(); }
+});
+$("#showAll").checked = localStorage.getItem("gc-all") === "1";
+$("#showAll").onchange = () => { localStorage.setItem("gc-all", $("#showAll").checked ? "1" : "0"); renderTiles(); };
+
+// ---------- Fühler-Dialog
+function openProbe(i) {
+  editing = i;
+  const p = S.config.probes[i], f = $("#probeForm");
+  $("#dlgTitle").textContent = `${p.label} (Buchse ${i + 1})`;
+  $("#dlgDot").style.background = color(i);
+  f.label.value = p.label; f.line1.value = p.line1; f.line2.value = p.line2;
+  f.max.value = show(p.max_c) ?? ""; f.min.value = show(p.min_c) ?? ""; f.minutes.value = "";
+  f.querySelectorAll(".unit").forEach((u) => (u.textContent = unit()));
+  $("#probeDlg").showModal();
+}
+$("#probeForm").addEventListener("click", async (e) => {
+  const b = e.target.closest("button"); if (!b) return;
+  const f = $("#probeForm");
+  if (b.dataset.preset) {
+    const [l1, l2, mn, mx] = b.dataset.preset.split(",");
+    f.line1.value = l1; f.line2.value = l2;
+    f.min.value = mn ? show(+mn) : ""; f.max.value = mx ? show(+mx) : "";
+  }
+  if (b.dataset.t) {
+    e.preventDefault();
+    await post(`/api/probe/${editing}/timer`, { action: b.dataset.t, minutes: f.minutes.value || null });
+    toast({ start: "Timer gestartet", stop: "Timer angehalten", clear: "Timer gelöscht" }[b.dataset.t]);
+    refresh();
+  }
+});
+$("#probeSave").addEventListener("click", async (e) => {
+  e.preventDefault();
+  const f = $("#probeForm");
+  await post(`/api/probe/${editing}`, { label: f.label.value, line1: f.line1.value, line2: f.line2.value,
+    max_c: toC(f.max.value), min_c: toC(f.min.value) });
+  $("#probeDlg").close(); toast("Gespeichert und gesendet"); refresh();
+});
+
+// ---------- Formulare
+function fillForms() {
+  const c = S.config, d = $("#devForm"), n = $("#notifyForm");
+  if (!d.contains(document.activeElement)) {
+    d.fahrenheit.value = c.settings.fahrenheit ? "1" : "0";
+    d.mute.checked = c.settings.mute; d.disconnect_alarm.checked = c.settings.disconnect_alarm;
+    d.cooldown.value = c.cooldown ?? ""; d.push_on_connect.checked = c.push_on_connect;
+  }
+  if (!n.contains(document.activeElement)) {
+    const x = c.notify;
+    n.enabled.checked = x.enabled; n.url.value = x.url; n.priority.value = x.priority || "default";
+    n.approach_c.value = x.approach_c; n.offline_s.value = x.offline_s; n.battery_low.value = x.battery_low;
+    n.token.placeholder = x.token_set ? "gesetzt – leer lassen = unverändert" : "keins";
+  }
+}
+$("#devForm").onsubmit = async (e) => {
+  e.preventDefault(); const d = e.target;
+  await post("/api/settings", { fahrenheit: d.fahrenheit.value === "1", mute: d.mute.checked,
+    disconnect_alarm: d.disconnect_alarm.checked, cooldown: d.cooldown.value, push_on_connect: d.push_on_connect.checked });
+  toast("Geräte-Einstellungen gesendet"); d.querySelector("button").blur(); refresh();
+};
+$("#pushAll").onclick = async () => { await post("/api/push"); toast("Alles übertragen"); };
+$("#notifyForm").onsubmit = async (e) => {
+  e.preventDefault(); const n = e.target;
+  await post("/api/notify", { enabled: n.enabled.checked, url: n.url.value, token: n.token.value, priority: n.priority.value,
+    approach_c: n.approach_c.value, offline_s: n.offline_s.value, battery_low: n.battery_low.value });
+  n.token.value = ""; toast("Benachrichtigungen gespeichert"); n.querySelector("button").blur(); refresh();
+};
+$("#notifyTest").onclick = async () => { const r = await post("/api/notify/test"); toast(r.ok ? "Test gesendet" : "Senden fehlgeschlagen – siehe Ereignisse"); };
+
+// ---------- Ereignisse & Rohdaten
+function renderEvents() {
+  $("#events").innerHTML = S.events.map((e) =>
+    `<li><time>${fmtTime(e.ts)}</time><span class="${e.level === "alarm" ? "alarm" : ""}">${e.level === "alarm" ? "⚠ " : ""}${esc(e.text)}</span></li>`
+  ).join("") || "<li>noch nichts</li>";
+}
+async function renderRaw() {
+  if (!$("#raw").matches(":hover")) {
+    const r = await (await fetch("/api/log")).json();
+    $("#raw").textContent = r.map((x) => `${fmtTime(x.ts)} ${x.dir} ${x.kind.padEnd(10)} ${x.hex}`).join("\n") || "noch keine Nachrichten";
+  }
+}
+
+// ---------- Chart
+const M = { t: 24, r: 118, b: 26, l: 40 };
+function renderLegend(active) {
+  $("#legend").innerHTML = active.map((i) => `<span style="--c:${color(i)}"><i></i>${esc(S.config.probes[i].label)}</span>`).join("");
+}
+function activeSeries() {
+  const a = [];
+  for (let i = 0; i < N; i++) if (hist.some((r) => r[i + 1] != null) || S.temps[i] != null) a.push(i);
+  return a;
+}
+function niceTicks(lo, hi, n = 5) {
+  const span = hi - lo || 1, step0 = span / n, mag = 10 ** Math.floor(Math.log10(step0));
+  const step = [1, 2, 5, 10].map((m) => m * mag).find((s) => s >= step0);
+  const out = []; for (let v = Math.ceil(lo / step) * step; v <= hi + 1e-9; v += step) out.push(+v.toFixed(6));
+  return out;
+}
+function drawChart() {
+  const svg = $("#chart");
+  if (!S) return;
+  const W = svg.clientWidth || 800, H = svg.clientHeight || 320;
+  svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+  const act = activeSeries();
+  renderLegend(act);
+  if (hist.length < 2 || !act.length) {
+    svg.innerHTML = `<foreignObject x="0" y="0" width="${W}" height="${H}"><div xmlns="http://www.w3.org/1999/xhtml" class="empty-chart">Noch keine Verlaufsdaten in diesem Zeitraum.</div></foreignObject>`;
+    $("#table").innerHTML = ""; return;
+  }
+  const t1 = S.now, tFirst = hist[0][0];
+  // solange der Zeitraum nicht gefüllt ist, beginnt die Achse beim ersten Messwert
+  const t0 = Math.max(S.now - minutes * 60, tFirst - 30);
+  let lo = Infinity, hi = -Infinity;
+  for (const r of hist) for (const i of act) { const v = r[i + 1]; if (v != null) { lo = Math.min(lo, show(v)); hi = Math.max(hi, show(v)); } }
+  for (const i of act) for (const k of ["max_c", "min_c"]) { const v = S.config.probes[i][k]; if (v != null) { lo = Math.min(lo, show(v)); hi = Math.max(hi, show(v)); } }
+  if (!isFinite(lo)) { lo = 0; hi = 100; }
+  const pad = Math.max(2, (hi - lo) * 0.08); lo = Math.floor(lo - pad); hi = Math.ceil(hi + pad);
+  const x = (t) => M.l + (t - t0) / (t1 - t0) * (W - M.l - M.r);
+  const y = (v) => M.t + (hi - v) / (hi - lo) * (H - M.t - M.b);
+  let g = `<g class="grid">`;
+  const yt = niceTicks(lo, hi);
+  for (const v of yt) g += `<line x1="${M.l}" x2="${W - M.r}" y1="${y(v)}" y2="${y(v)}"/><text x="${M.l - 6}" y="${y(v) + 4}" text-anchor="end">${v}</text>`;
+  g += `</g><g class="axis"><line x1="${M.l}" x2="${W - M.r}" y1="${H - M.b}" y2="${H - M.b}"/>`;
+  const spanMin = (t1 - t0) / 60;
+  const stepMin = [1, 2, 5, 10, 15, 30, 60, 120].find((m) => spanMin / m <= 7) || 240;
+  for (let t = Math.ceil(t0 / (stepMin * 60)) * stepMin * 60; t <= t1; t += stepMin * 60)
+    g += `<text x="${x(t)}" y="${H - 8}" text-anchor="middle">${fmtTime(t)}</text>`;
+  g += `<text x="${M.l - 6}" y="${M.t - 12}" text-anchor="end">${unit()}</text></g>`;
+  // Ziellinien
+  g += `<g class="target">`;
+  for (const i of act) { const v = S.config.probes[i].max_c; if (v != null) g += `<line x1="${M.l}" x2="${W - M.r}" y1="${y(show(v))}" y2="${y(show(v))}" stroke="${color(i)}"/>`; }
+  g += `</g><g class="series">`;
+  const labels = [];
+  for (const i of act) {
+    let d = "", pen = false, last = null;
+    for (const r of hist) {
+      const v = r[i + 1];
+      if (v == null) { pen = false; continue; }
+      d += (pen ? "L" : "M") + x(r[0]).toFixed(1) + "," + y(show(v)).toFixed(1); pen = true; last = [r[0], show(v)];
+    }
+    g += `<path d="${d}" stroke="${color(i)}"/>`;
+    if (last) labels.push({ i, x: x(last[0]), y: y(last[1]), v: last[1] });
+  }
+  g += `</g>`;
+  // direkte Labels am Linienende, Kollisionen auflösen
+  labels.sort((a, b) => a.y - b.y);
+  for (let k = 1; k < labels.length; k++) if (labels[k].y - labels[k - 1].y < 14) labels[k].y = labels[k - 1].y + 14;
+  for (const L of labels) g += `<circle cx="${L.x}" cy="${y(L.v)}" r="4" fill="${color(L.i)}" class="hover-dot"/><text class="end-label" x="${W - M.r + 8}" y="${L.y + 4}">${L.v}° ${esc(S.config.probes[L.i].label.length > 10 ? S.config.probes[L.i].label.slice(0, 9) + "…" : S.config.probes[L.i].label)}</text>`;
+  g += `<line class="crosshair" id="xh" y1="${M.t}" y2="${H - M.b}" style="display:none"/><g id="hdots"></g>`;
+  g += `<rect id="hit" x="${M.l}" y="${M.t}" width="${W - M.l - M.r}" height="${H - M.t - M.b}" fill="transparent"/>`;
+  svg.innerHTML = g;
+  svg._geo = { x, y, t0, t1, W, H, act };
+  bindHover();
+  // Tabelle
+  const rows = hist.slice(-60).reverse();
+  $("#table").innerHTML = `<table><thead><tr><th>Zeit</th>${act.map((i) => `<th>${esc(S.config.probes[i].label)}</th>`).join("")}</tr></thead><tbody>` +
+    rows.map((r) => `<tr><td>${new Date(r[0] * 1000).toLocaleTimeString("de-DE")}</td>${act.map((i) => `<td>${r[i + 1] == null ? "–" : show(r[i + 1]) + " " + unit()}</td>`).join("")}</tr>`).join("") + "</tbody></table>";
+}
+function bindHover() {
+  const svg = $("#chart"), tip = $("#tip"), hit = $("#hit");
+  const move = (ev) => {
+    const G = svg._geo; if (!G || !hist.length) return;
+    const rect = svg.getBoundingClientRect();
+    const px = (ev.clientX - rect.left) * (G.W / rect.width);
+    const t = G.t0 + (px - M.l) / (G.W - M.l - M.r) * (G.t1 - G.t0);
+    let best = hist[0]; for (const r of hist) if (Math.abs(r[0] - t) < Math.abs(best[0] - t)) best = r;
+    const xx = G.x(best[0]);
+    const xh = $("#xh"); xh.setAttribute("x1", xx); xh.setAttribute("x2", xx); xh.style.display = "";
+    let dots = "", rowsHtml = "";
+    for (const i of G.act) {
+      const v = best[i + 1];
+      if (v != null) dots += `<circle class="hover-dot" cx="${xx}" cy="${G.y(show(v))}" r="5" fill="${color(i)}"/>`;
+      rowsHtml += `<div class="r"><span style="--c:${color(i)}"><i></i>${esc(S.config.probes[i].label)}</span><b>${v == null ? "–" : show(v) + " " + unit()}</b></div>`;
+    }
+    $("#hdots").innerHTML = dots;
+    tip.innerHTML = `<div class="t">${new Date(best[0] * 1000).toLocaleTimeString("de-DE")}</div>${rowsHtml}`;
+    tip.style.display = "block";
+    const wrap = $("#chartWrap").getBoundingClientRect();
+    let left = ev.clientX - wrap.left + 14; if (left + tip.offsetWidth > wrap.width) left = ev.clientX - wrap.left - tip.offsetWidth - 14;
+    tip.style.left = left + "px"; tip.style.top = Math.max(0, ev.clientY - wrap.top - tip.offsetHeight / 2) + "px";
+  };
+  const leave = () => { tip.style.display = "none"; const xh = $("#xh"); if (xh) xh.style.display = "none"; $("#hdots") && ($("#hdots").innerHTML = ""); };
+  hit.addEventListener("pointermove", move); hit.addEventListener("pointerdown", move); hit.addEventListener("pointerleave", leave);
+}
+function setRange(m) {
+  minutes = m; localStorage.setItem("gc-range", m);
+  document.querySelectorAll("#range button").forEach((b) => b.setAttribute("aria-pressed", +b.dataset.m === m));
+  loadHistory();
+}
+$("#range").onclick = (e) => { const b = e.target.closest("button"); if (b) setRange(+b.dataset.m); };
+async function loadHistory() {
+  hist = (await (await fetch(`/api/history?minutes=${minutes}`)).json()).rows;
+  drawChart();
+}
+addEventListener("resize", () => drawChart());
+
+// ---------- Schleife
+async function refresh() {
+  try {
+    S = await (await fetch("/api/state")).json();
+  } catch { $("#status").innerHTML = `<span class="pill"><span class="dot" style="background:var(--critical)"></span>GrillClaas nicht erreichbar</span>`; return; }
+  renderStatus(); renderTiles(); renderEvents(); fillForms();
+}
+let tick = 0;
+async function loop() {
+  await refresh();
+  if (tick % 5 === 0) { await loadHistory(); renderRaw(); }
+  tick++;
+}
+setRange(minutes);
+loop(); setInterval(loop, 2000);
+</script>
+</body>
+</html>
